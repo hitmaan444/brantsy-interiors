@@ -36,6 +36,7 @@ h1{font:800 clamp(34px,5vw,68px)/1.08 var(--mk);margin:18px 0 14px;-webkit-text-
 <a class="ig" href="https://www.instagram.com/brantsy.studio/" target="_blank" rel="noopener" data-ka="ნახე Instagram-ზე" data-en="Follow us on Instagram">ნახე Instagram-ზე</a></div><canvas id="h3d" aria-hidden="true"></canvas></main>
 <footer><a href="https://brantsy.com/">← brantsy.com</a> · <a href="https://brantsy.com/privacy.html" data-ka="პირადი მონაცემები" data-en="Privacy">პირადი მონაცემები</a></footer>
 <script src="hero.js?v=1"></script>
+<script src="count.js?v=1"></script>
 <script>
 {const set=l=>{document.documentElement.lang=l;document.querySelectorAll('[data-ka]').forEach(e=>e.textContent=e.dataset[l]);document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));document.title='BRANTSY Interiors · '+(l==='ka'?'ბინის ინტერიერი 3D-ში გეგმიდან · მალე':'Your home interior in 3D from a floor plan · Opening soon')};
 const q=new URL(location.href).searchParams.get('lang');set(q==='en'?'en':'ka');document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>set(b.dataset.l))}
@@ -49,7 +50,7 @@ const ask=async o=>{const r=await fetch(API,{method:'POST',headers:{apikey:K,Aut
 const oops=e=>{if(e.k==='old'){keep.drop();show('ea');button()}say(e.k||'server')};
 /* what the server answered after a sign-in, a return or "Send again" */
 const next=(j,focus,again)=>{if(j.state==='done'){say();return show('ok',me.m,focus)}show('cd',me.m,focus);const k={failed:'fail',full:'full',many:'day',wait:again?'wait':'',send:'',sent:again?'again':''}[j.mail]||'';$('cs').hidden=j.mail==='full'||j.mail==='failed';say(k,k==='again')};
-let busy=false;const signed=async g=>{if(busy)return;busy=true;$('gb').style.opacity=.5;say();try{const j=await ask({google:g.credential,info:info()});keep.set(j.pass,j.email);next(j,true)}catch(e){oops(e)}busy=false;$('gb').style.opacity=''};
+let busy=false;const signed=async g=>{if(busy)return;busy=true;$('gb').style.opacity=.5;say();try{const j=await ask({google:g.credential,info:info()});keep.set(j.pass,j.email);next(j,true);window.biTrack?.('lead','Early access')}catch(e){oops(e)}busy=false;$('gb').style.opacity=''};
 /* Instagram, Facebook and TikTok open links inside their own app, where Google refuses to sign people in */
 const ua=navigator.userAgent,inapp=/Instagram|FBAN|FBAV|FB_IAB|Messenger|TikTok|musical_ly|BytedanceWebview|; wv\)/.test(ua),link=location.href.split('#')[0];
 if(inapp){$('gb').hidden=true;$('inapp').hidden=false;$('out').href=/Android/.test(ua)?'intent://'+link.replace(/^https?:\/\//,'')+'#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end':'x-safari-'+link;$('cl').onclick=async()=>{const b=$('cl');try{await navigator.clipboard.writeText(link);b.textContent=T('დაკოპირდა ✓','Copied ✓')}catch{prompt(T('დააკოპირე ბმული:','Copy the link:'),link)}setTimeout(()=>b.textContent=T(b.dataset.ka,b.dataset.en),2500)}}
