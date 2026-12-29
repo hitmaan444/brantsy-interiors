@@ -11,7 +11,7 @@ const B=[[.7,.9,3,2,0,.02,'#f3ead8',0],[.9,.15,2.5,.9,0,.42,'#d98a4e',.1],[.9,.1
  [.15,4.4,2,1.7,0,.4,'#dcd8ce',.3],[.15,4.4,.15,1.7,.4,.45,'#8a5a34',.3],[.4,4.55,.45,.65,.4,.12,'#fff',.5],[.4,5.3,.45,.65,.4,.12,'#fff',.5],[1.1,4.4,1.05,1.7,.4,.05,'#6d8071',.55],
  [3.55,5.4,.9,.9,0,.06,'#fff',.4],[4.85,4,.55,.45,0,.75,'#c9a271',.5],[4.95,5.5,.5,.4,0,.4,'#fff',.6],
  [5.8,5.3,2,.95,0,.4,'#a7b9b2',.35],[5.9,5.4,.4,.75,.4,.1,'#fff',.55],[7.6,3.95,.65,1.1,0,.7,'#c9a271',.5]];
-const mix=(c,k)=>{const n=parseInt(c.length<5?c.slice(1).replace(/./g,'$&$&'):c.slice(1),16);return`rgb(${[n>>16,n>>8&255,n&255].map(v=>Math.round(v*k)).join()})`};
+const MX={},mix=(c,k)=>MX[c+k]||(MX[c+k]=shade(c,k)),shade=(c,k)=>{const n=parseInt(c.length<5?c.slice(1).replace(/./g,'$&$&'):c.slice(1),16);return`rgb(${[n>>16,n>>8&255,n&255].map(v=>Math.round(v*k)).join()})`};
 const ez=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)},pop=t=>{t=Math.max(0,Math.min(1,t));return 1-(1-t)**3};
 let turn=0,pull=0,w=0,h=0,k=1;
 function size(){const q=Math.min(2,devicePixelRatio||1);w=C.clientWidth;h=C.clientHeight;C.width=w*q;C.height=h*q;g.setTransform(q,0,0,q,0,0)}
@@ -30,7 +30,7 @@ function draw(s){/* up: how far the camera has come down and the walls have grow
   for(let j=0;j<st;j++){const a0=j/st*y1,a1=(j+1)/st*y1,x0=q[0]+(q[2]-q[0])*a0,x1=q[0]+(q[2]-q[0])*a1,z0=q[1]+(q[3]-q[1])*a0,z1=q[1]+(q[3]-q[1])*a1;box(Math.min(x0,x1)-(v?th:0),Math.min(z0,z1)-(v?0:th),0,Math.max(x0,x1)+(v?th:0),Math.max(z0,z1)+(v?0:th),Math.max(.002,hh),up<.06?q[4]?'#8fd0ff':'#222222':q[4]?'#e9e2d2':'#fffaf0',1,1)}});
  F.sort((p,q)=>p[0]-q[0]).forEach(f=>f[1]())}
 let t0=0,at=1.2,on=false,id=0;const STILL=8;
-function tick(n){id=0;if(!on)return;if(!w)size();const d=Math.min(400,n-t0);t0=n;at=(at+d/1000)%T;pull+=(turn-pull)*.08;draw(at);id=requestAnimationFrame(tick)}
+function tick(n){id=0;if(!on)return;/* 60 pictures a second is plenty, also on faster screens */if(n-t0<15){id=requestAnimationFrame(tick);return}if(!w)size();const d=Math.min(400,n-t0);t0=n;at=(at+d/1000)%T;pull+=(turn-pull)*.08;draw(at);id=requestAnimationFrame(tick)}
 function go(){cancelAnimationFrame(id);id=0;if(!C.clientWidth)return;if(quiet.matches){size();draw(STILL);return}if(on&&!document.hidden){t0=performance.now();id=requestAnimationFrame(tick)}}
 new IntersectionObserver(e=>{on=e[0].isIntersecting;go()}).observe(C);document.addEventListener('visibilitychange',go);quiet.addEventListener('change',go);new ResizeObserver(()=>{size();if(!id&&w)draw(quiet.matches?STILL:at)}).observe(C);
 C.addEventListener('pointermove',e=>{const r=C.getBoundingClientRect();turn=((e.clientX-r.left)/r.width-.5)*.9});C.addEventListener('pointerleave',()=>turn=0);
