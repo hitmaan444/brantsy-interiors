@@ -42,7 +42,8 @@
   const send = (type, label, extra) => fetch(API, { method: 'POST', keepalive: true, headers: { apikey: K, Authorization: 'Bearer ' + K, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
     body: JSON.stringify({ session: ids(), type, page: '/brantsy-interiors/', label: cut(label, 120), referrer: cut(document.referrer, 300), utm_source: utm.s || '', utm_campaign: utm.c || '', utm_medium: utm.m || '', utm_content: utm.t || '', ...D, ...extra }) }).catch(() => {});
   // Before the answer, events only wait in this open tab. "No" throws them away.
-  const track = (type, label, extra) => { if (choice === 'yes') ready.then(() => send(type, label, extra)); else if (!choice && wait.length < 50) wait.push([type, label, extra]); };
+  let seen = false; // was this page open saved? After a No changed to Yes it still has to be
+  const track = (type, label, extra) => { if (choice === 'yes') { if (type === 'view') seen = true; ready.then(() => send(type, label, extra)); } else if (!choice && wait.length < 50) wait.push([type, label, extra]); };
   window.biTrack = track;
 
   // Time on the page and how far down
@@ -58,13 +59,14 @@
     track('click', cut(a.textContent.replace(/\s+/g, ' ').trim(), 50) + to); }, true);
 
   // The question, in the footer
+  const open1 = () => track('view', q.has('trk') ? 'debug check' : document.title);
   const box = document.createElement('div'); box.id = 'cnt'; document.querySelector('footer').append(box);
   const css = document.createElement('style'); css.textContent = '#cnt{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}#cnt button{border:2px solid currentColor;border-radius:10px;background:none;color:inherit;font:800 15px/1 var(--tx);min-height:44px;min-width:110px;padding:0 14px;cursor:pointer}#cnt .l{border:0;min-width:0;padding:0 6px;font-weight:700;text-decoration:underline}'; document.head.append(css);
   let open = false;
   const draw = () => { const ka = document.documentElement.lang !== 'en', T = (k, e) => ka ? k : e, b = (t, f) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; x.onclick = f; return x; }, s = document.createElement('span');
     if (choice && !open) { s.textContent = choice === 'yes' ? T('ვიზიტის დათვლა: ჩართულია', 'Visit counting: on') : T('ვიზიტის დათვლა: გამორთულია', 'Visit counting: off'); return box.replaceChildren(s, b(T('შეცვლა', 'Change'), () => { open = true; draw(); box.querySelector('button').focus(); })), box.lastChild.classList.add('l'); }
     s.textContent = T('დავითვალოთ შენი ვიზიტი? სახელების გარეშე, მხოლოდ ჩვენთვის.', 'May we count your visit? No names, only for us.'); box.replaceChildren(s, b(T('უარი', 'Decline'), () => pick('no')), b(T('ვეთანხმები', 'Accept'), () => pick('yes'))); };
-  const pick = v => { choice = v; open = false; L('bi_count', v); if (v === 'yes') for (const a of wait) track(...a); else { id = ''; L('bi_vid', null); S('bi_sid', null); S('bi_utm', null); } wait = []; draw(); };
+  const pick = v => { choice = v; open = false; L('bi_count', v); if (v === 'yes') { for (const a of wait) track(...a); if (!seen) open1(); } else { seen = false; id = ''; seen = false; L('bi_vid', null); S('bi_sid', null); S('bi_utm', null); } wait = []; draw(); };
   draw(); new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
-  track('view', q.has('trk') ? 'debug check' : document.title);
+  open1();
 })();
