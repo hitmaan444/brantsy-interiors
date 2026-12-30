@@ -5,8 +5,11 @@
   const st = (s, k, v) => { try { if (v === undefined) return s().getItem(k); if (v === null) s().removeItem(k); else s().setItem(k, v); } catch { return null; } };
   const L = (k, v) => st(() => localStorage, k, v), S = (k, v) => st(() => sessionStorage, k, v);
   const cut = (v, n) => String(v ?? '').slice(0, n), q = new URLSearchParams(location.search), ua = navigator.userAgent;
-  // This page asks for itself. A "no" given on brantsy.com or the studio site is respected here too.
-  let choice = L('bi_count') || (/(?:^|; )br_consent=no/.test(document.cookie) ? 'no' : '');
+  // One choice for all BRANTSY sites: Accept or Decline tapped on brantsy.com or the studio site holds here too.
+  // An Accept from before Dec 30, 2026 (no br_all mark) did not name this site, so then this page asks for itself.
+  const ck = n => (document.cookie.match(new RegExp('(?:^|; )' + n + '=([^;]*)')) || [])[1] || '';
+  const shared = ck('br_consent') === 'no' ? 'no' : ck('br_consent') === 'yes' && ck('br_all') === '1' ? 'yes' : '';
+  let choice = L('bi_count') || shared;
   const rnd = n => { let s = ''; while (s.length < n) s += Math.random().toString(36).slice(2); return s.slice(0, n); };
 
   // Where the visitor came from, kept for this tab
@@ -17,7 +20,7 @@
 
   const m = re => (ua.match(re) || [])[1] || '', touchMac = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
   const tablet = /iPad/.test(ua) || touchMac || /Android/.test(ua) && !/Mobile/.test(ua), phone = !tablet && /Mobi|iPhone|iPod|Android/.test(ua);
-  const browser = () => { for (const [re, n] of [[/FBAN|FBAV|FB_IAB/, 'Facebook app'], [/Instagram/, 'Instagram app'], [/BytedanceWebview|musical_ly|TikTok/, 'TikTok app'], [/Messenger/, 'Messenger app'], [/Telegram/, 'Telegram app'],
+  const browser = () => { for (const [re, n] of [[/FBAN|FBAV|FB_IAB/, 'Facebook app'], [/Instagram/, 'Instagram app'], [/BytedanceWebview|musical_ly|TikTok/, 'TikTok app'], [/Messenger/, 'Messenger app'], [/Telegram/, 'Telegram app'], [/WhatsApp/, 'WhatsApp app'],
     [/Edg(?:A|iOS)?\/(\d+)/, 'Edge'], [/OPR\/(\d+)/, 'Opera'], [/SamsungBrowser\/(\d+)/, 'Samsung Internet'], [/YaBrowser\/(\d+)/, 'Yandex'], [/CriOS\/(\d+)/, 'Chrome'], [/(?:FxiOS|Firefox)\/(\d+)/, 'Firefox'], [/Chrome\/(\d+)/, 'Chrome'], [/Version\/(\d+).*Safari/, 'Safari']]) {
     const x = ua.match(re); if (x) return n + (x[1] ? ' ' + x[1] : ''); } return 'Other'; };
   const ios = () => m(/OS (\d+[_\d]*)/).replace(/_/g, '.');
@@ -27,13 +30,19 @@
   const D = { browser: cut(browser(), 60), os: cut(os().trim(), 60), model: cut(model(), 80), device: tablet ? 'tablet' : phone ? 'mobile' : 'desktop',
     screen: `${screen.width}x${screen.height}@${Math.round((devicePixelRatio || 1) * 100) / 100}`, viewport: `${innerWidth}x${innerHeight}`, lang: cut(navigator.language, 40), tz: cut(tz, 60) };
 
+  // Chrome on Android hides the phone model; ask the browser for it (no network)
+  const ready = (async () => { try { const h = await Promise.race([navigator.userAgentData?.getHighEntropyValues(['model', 'platformVersion']), new Promise(r => setTimeout(r, 400))]);
+    if (h?.model) D.model = cut(h.model, 80); if (/Windows/.test(D.os) && h?.platformVersion) D.os = parseInt(h.platformVersion, 10) >= 13 ? 'Windows 11' : 'Windows 10'; } catch {} })();
+
   let id = '', wait = [];
-  const ids = () => { if (id) return id; let v = L('bi_vid'), s = S('bi_sid');
-    if (!/^[a-z0-9]{10}$/.test(v || '')) L('bi_vid', v = rnd(10)); if (!s) S('bi_sid', s = rnd(14)); S('bi_utm', JSON.stringify(utm)); return id = v + '-' + s; };
+  const VID = /^[a-z0-9]{10}$/;
+  // The same visitor number as on the other two sites when the choice was made there, so one person counts once
+  const ids = () => { if (id) return id; let v = shared === 'yes' && VID.test(ck('br_vid')) ? ck('br_vid') : L('bi_vid'), s = S('bi_sid');
+    if (!VID.test(v || '')) L('bi_vid', v = rnd(10)); if (!s) S('bi_sid', s = rnd(14)); S('bi_utm', JSON.stringify(utm)); return id = v + '-' + s; };
   const send = (type, label, extra) => fetch(API, { method: 'POST', keepalive: true, headers: { apikey: K, Authorization: 'Bearer ' + K, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
     body: JSON.stringify({ session: ids(), type, page: '/brantsy-interiors/', label: cut(label, 120), referrer: cut(document.referrer, 300), utm_source: utm.s || '', utm_campaign: utm.c || '', utm_medium: utm.m || '', utm_content: utm.t || '', ...D, ...extra }) }).catch(() => {});
   // Before the answer, events only wait in this open tab. "No" throws them away.
-  const track = (type, label, extra) => { if (choice === 'yes') send(type, label, extra); else if (!choice && wait.length < 50) wait.push([type, label, extra]); };
+  const track = (type, label, extra) => { if (choice === 'yes') ready.then(() => send(type, label, extra)); else if (!choice && wait.length < 50) wait.push([type, label, extra]); };
   window.biTrack = track;
 
   // Time on the page and how far down
@@ -50,12 +59,12 @@
 
   // The question, in the footer
   const box = document.createElement('div'); box.id = 'cnt'; document.querySelector('footer').append(box);
-  const css = document.createElement('style'); css.textContent = '#cnt{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}#cnt button{border:0;background:none;color:inherit;font:700 15px/1.5 var(--tx);text-decoration:underline;min-height:44px;padding:0 6px;cursor:pointer}'; document.head.append(css);
+  const css = document.createElement('style'); css.textContent = '#cnt{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}#cnt button{border:2px solid currentColor;border-radius:10px;background:none;color:inherit;font:800 15px/1 var(--tx);min-height:44px;min-width:110px;padding:0 14px;cursor:pointer}#cnt .l{border:0;min-width:0;padding:0 6px;font-weight:700;text-decoration:underline}'; document.head.append(css);
   let open = false;
   const draw = () => { const ka = document.documentElement.lang !== 'en', T = (k, e) => ka ? k : e, b = (t, f) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; x.onclick = f; return x; }, s = document.createElement('span');
-    if (choice && !open) { s.textContent = choice === 'yes' ? T('ვიზიტის დათვლა: ჩართულია', 'Visit counting: on') : T('ვიზიტის დათვლა: გამორთულია', 'Visit counting: off'); return box.replaceChildren(s, b(T('შეცვლა', 'Change'), () => { open = true; draw(); box.querySelector('button').focus(); })); }
-    s.textContent = T('დავითვალოთ შენი ვიზიტი? სახელების გარეშე, მხოლოდ ჩვენთვის.', 'May we count your visit? No names, only for us.'); box.replaceChildren(s, b(T('კი', 'Yes'), () => pick('yes')), b(T('არა', 'No'), () => pick('no'))); };
-  const pick = v => { choice = v; open = false; L('bi_count', v); if (v === 'yes') for (const a of wait) send(...a); else { id = ''; L('bi_vid', null); S('bi_sid', null); S('bi_utm', null); } wait = []; draw(); };
+    if (choice && !open) { s.textContent = choice === 'yes' ? T('ვიზიტის დათვლა: ჩართულია', 'Visit counting: on') : T('ვიზიტის დათვლა: გამორთულია', 'Visit counting: off'); return box.replaceChildren(s, b(T('შეცვლა', 'Change'), () => { open = true; draw(); box.querySelector('button').focus(); })), box.lastChild.classList.add('l'); }
+    s.textContent = T('დავითვალოთ შენი ვიზიტი? სახელების გარეშე, მხოლოდ ჩვენთვის.', 'May we count your visit? No names, only for us.'); box.replaceChildren(s, b(T('უარი', 'Decline'), () => pick('no')), b(T('ვეთანხმები', 'Accept'), () => pick('yes'))); };
+  const pick = v => { choice = v; open = false; L('bi_count', v); if (v === 'yes') for (const a of wait) track(...a); else { id = ''; L('bi_vid', null); S('bi_sid', null); S('bi_utm', null); } wait = []; draw(); };
   draw(); new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   track('view', q.has('trk') ? 'debug check' : document.title);
 })();
