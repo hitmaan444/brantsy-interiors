@@ -66,7 +66,7 @@
   const draw = () => { const ka = document.documentElement.lang !== 'en', T = (k, e) => ka ? k : e, b = (t, f) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; x.onclick = f; return x; }, s = document.createElement('span');
     if (choice && !open) { s.textContent = choice === 'yes' ? T('ვიზიტის დათვლა: ჩართულია', 'Visit counting: on') : T('ვიზიტის დათვლა: გამორთულია', 'Visit counting: off'); return box.replaceChildren(s, b(T('შეცვლა', 'Change'), () => { open = true; draw(); box.querySelector('button').focus(); })), box.lastChild.classList.add('l'); }
     s.textContent = T('დავითვალოთ შენი ვიზიტი? სახელების გარეშე, მხოლოდ ჩვენთვის.', 'May we count your visit? No names, only for us.'); box.replaceChildren(s, b(T('უარი', 'Decline'), () => pick('no')), b(T('ვეთანხმები', 'Accept'), () => pick('yes'))); };
-  const pick = v => { choice = v; open = false; L('bi_count', v); if (v === 'yes') { for (const a of wait) track(...a); if (!seen) open1(); } else { seen = false; id = ''; seen = false; L('bi_vid', null); S('bi_sid', null); S('bi_utm', null); } wait = []; draw(); };
+  const pick = v => { choice = v; open = false; L('bi_count', v); if (v === 'yes') { for (const a of wait) track(...a); if (!seen) open1(); } else { id = ''; seen = false; L('bi_vid', null); S('bi_sid', null); S('bi_utm', null); } wait = []; draw(); };
   draw(); new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   open1();
 })();
