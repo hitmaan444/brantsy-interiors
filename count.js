@@ -5,7 +5,7 @@
   const st = (s, k, v) => { try { if (v === undefined) return s().getItem(k); if (v === null) s().removeItem(k); else s().setItem(k, v); } catch { return null; } };
   const L = (k, v) => st(() => localStorage, k, v), S = (k, v) => st(() => sessionStorage, k, v);
   const cut = (v, n) => String(v ?? '').slice(0, n), q = new URLSearchParams(location.search), ua = navigator.userAgent;
-  // One choice for all BRANTSY sites: Accept or Decline tapped on brantsy.com or the studio site holds here too.
+  // One choice for all BRANTSY sites: Count me in or Don't count me tapped on brantsy.com or the studio site holds here too.
   // An Accept from before Dec 30, 2026 (no br_all mark) did not name this site, so then this page asks for itself.
   const ck = n => (document.cookie.match(new RegExp('(?:^|; )' + n + '=([^;]*)')) || [])[1] || '';
   const shared = ck('br_consent') === 'no' ? 'no' : ck('br_consent') === 'yes' && ck('br_all') === '1' ? 'yes' : '';
@@ -61,11 +61,13 @@
   // The question, in the footer
   const open1 = () => track('view', q.has('trk') ? 'debug check' : document.title);
   const box = document.createElement('div'); box.id = 'cnt'; document.querySelector('footer').append(box);
-  const css = document.createElement('style'); css.textContent = '#cnt{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}#cnt button{border:2px solid currentColor;border-radius:10px;background:none;color:inherit;font:800 15px/1 var(--tx);min-height:44px;min-width:110px;padding:0 14px;cursor:pointer}#cnt .l{border:0;min-width:0;padding:0 6px;font-weight:700;text-decoration:underline}'; document.head.append(css);
+  const css = document.createElement('style'); css.textContent = '#cnt{margin-top:8px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}#cnt .q{flex:1 1 100%;max-width:60em}#cnt .q b{display:block;font-size:17px}#cnt .q a{padding:0;font-weight:700}#cnt button{border:2px solid var(--ink);border-radius:12px;background:var(--cream);color:var(--ink);box-shadow:3px 3px 0 var(--ink);font:800 15px/1.15 var(--tx);min-height:44px;min-width:150px;padding:4px 14px;cursor:pointer}#cnt .n{background:var(--blue)}#cnt button:not(.l):active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}#cnt .l{border:0;background:none;color:inherit;box-shadow:none;min-width:0;padding:0 6px;font-weight:700;text-decoration:underline}'; document.head.append(css);
   let open = false;
-  const draw = () => { const ka = document.documentElement.lang !== 'en', T = (k, e) => ka ? k : e, b = (t, f) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; x.onclick = f; return x; }, s = document.createElement('span');
-    if (choice && !open) { s.textContent = choice === 'yes' ? T('ვიზიტის დათვლა: ჩართულია', 'Visit counting: on') : T('ვიზიტის დათვლა: გამორთულია', 'Visit counting: off'); return box.replaceChildren(s, b(T('შეცვლა', 'Change'), () => { open = true; draw(); box.querySelector('button').focus(); })), box.lastChild.classList.add('l'); }
-    s.textContent = T('დავითვალოთ შენი ვიზიტი? სახელების გარეშე, მხოლოდ ჩვენთვის.', 'May we count your visit? No names, only for us.'); box.replaceChildren(s, b(T('უარი', 'Decline'), () => pick('no')), b(T('ვეთანხმები', 'Accept'), () => pick('yes'))); };
+  const draw = () => { const ka = document.documentElement.lang !== 'en', T = (k, e) => ka ? k : e, b = (t, f) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; x.onclick = f; return x; }, s = document.createElement('span'), h = document.createElement('b'), a = document.createElement('a');
+    h.textContent = T('შენც დაგთვალოთ?', 'Can we count you in?'); a.textContent = T('პირადი მონაცემები', 'Privacy'); a.href = 'https://brantsy.com/privacy.html';
+    if (choice && !open) { s.textContent = choice === 'yes' ? T('შენი ვიზიტი ითვლება, მადლობა! ⚡', 'You’re counted in, thank you! ⚡') : T('შენი ვიზიტი არ ითვლება.', 'You’re not counted.'); return box.replaceChildren(s, b(T('შეცვლა', 'Change'), () => { open = true; draw(); box.querySelector('button').focus(); })), box.lastChild.classList.add('l'); }
+    s.className = 'q'; s.append(h, T('ერთი შეხებით დაეხმარები პატარა თბილისურ სტუდიას, გაიგოს, რა მუშაობს. აქ ვიზიტებს სახელების გარეშე და მხოლოდ ჩვენთვის ვითვლით. შენი თანხმობის გარეშე არაფერი ითვლება. ', 'One tap helps a small Tbilisi studio see what works. We count visits here with no names, only for us. Nothing is counted without your yes. '), a);
+    box.replaceChildren(s, b(T('არ დამთვალოთ', 'Don’t count me'), () => pick('no')), b('⚡ ' + T('მეც დამთვალეთ', 'Count me in'), () => pick('yes'))); box.children[1].classList.add('n'); };
   const pick = v => { choice = v; open = false; L('bi_count', v); if (v === 'yes') { for (const a of wait) track(...a); if (!seen) open1(); } else { id = ''; seen = false; L('bi_vid', null); S('bi_sid', null); S('bi_utm', null); } wait = []; draw(); };
   draw(); new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   open1();
