@@ -38,7 +38,7 @@ h1{font:800 clamp(34px,5vw,68px)/1.08 var(--mk);margin:18px 0 14px;-webkit-text-
 <footer><a href="https://brantsy.com/">← brantsy.com</a> · <a href="https://brantsy.com/privacy.html" data-ka="პირადი მონაცემები" data-en="Privacy">პირადი მონაცემები</a></footer>
 <script src="swing.js?v=1"></script>
 <script src="hero.js?v=2"></script>
-<script src="count.js?v=5"></script>
+<script src="count.js?v=6"></script>
 <script>
 {const set=l=>{document.documentElement.lang=l;document.querySelectorAll('[data-ka]').forEach(e=>e.textContent=e.dataset[l]);document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));document.getElementById('em').placeholder=l==='ka'?'შენი ელფოსტა':'Your email';document.title='BRANTSY Interiors · '+(l==='ka'?'ბინის ინტერიერი 3D-ში გეგმიდან · მალე':'Your home interior in 3D from a floor plan · Opening soon')};
 const q=new URL(location.href).searchParams.get('lang');set(q==='en'?'en':'ka');document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>set(b.dataset.l))}
